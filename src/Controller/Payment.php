@@ -12,6 +12,7 @@ use Drupal\Core\Database\Database;
 use Razorpay\Api\Api;
 use Razorpay\Api\Errors;
 use Exception;
+use Drupal\payment_button_drupal_plugin\LogScrubber;
 
 class Payment extends ControllerBase
 {
@@ -58,9 +59,7 @@ class Payment extends ControllerBase
             }
             catch (Exception $e)
             {
-                $message = $e->getMessage();
-
-                \Drupal::messenger()->addMessage(t('RAZORPAY ERROR: Payment button fetch failed: '. $message), 'error');
+                $this->reportApiFailure($e);
                 
               
             }
@@ -116,8 +115,7 @@ class Payment extends ControllerBase
             }
             catch (Exception $e)
             {
-                $message = $e->getMessage();
-                \Drupal::messenger()->addMessage(t('RAZORPAY ERROR: Payment button fetch failed: '. $message), 'error');  
+                $this->reportApiFailure($e);
             }
         
         $response = new RedirectResponse('../../button_view_page/'.$btn_id);
@@ -147,9 +145,7 @@ class Payment extends ControllerBase
             }
             catch (Exception $e)
             {
-                $message = $e->getMessage();
-
-                \Drupal::messenger()->addMessage(t('RAZORPAY ERROR: Payment button fetch failed:'.$message), 'error');
+                $this->reportApiFailure($e);
                 
               
             }
@@ -217,9 +213,7 @@ class Payment extends ControllerBase
             }
             catch (Exception $e)
             {
-                $message = $e->getMessage();
-               
-                \Drupal::messenger()->addMessage(t('RAZORPAY ERROR: Payment button fetch failed: '.$message), 'error');
+                $this->reportApiFailure($e);
              
               
             }
@@ -277,6 +271,16 @@ class Payment extends ControllerBase
             '#title' => 'Razorpay Buttons'
         ];
         
+    }
+    /**
+     * Reports an API failure without dumping requests, headers, or credentials.
+     */
+    private function reportApiFailure(Exception $e) {
+        \Drupal::logger('payment_button_drupal_plugin')->error(
+            'Razorpay payment button request failed (@exception_type).',
+            LogScrubber::scrub(['@exception_type' => get_class($e)])
+        );
+        \Drupal::messenger()->addMessage(t('RAZORPAY ERROR: Payment button request failed.'), 'error');
     }
 }
 
