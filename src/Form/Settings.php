@@ -26,28 +26,21 @@ class Settings extends FormBase {
     $user = \Drupal::currentUser()->id();
     $query = \Drupal::database();
     $result = $query->select('user_auth','user')
-                    ->fields('user', ['user_id','key_id','key_secret'])
+                    ->fields('user', ['key_id'])
                     ->condition('user.user_id', $user)
-                    ->execute()->fetchAll(\PDO::FETCH_OBJ);
-    
-
-    foreach($result as $row){
-      $userid  = $row->user_id;
-      $userkey  = $row->key_id;
-      $userkey_secret  = $row->key_secret;
-    
-      
-    }
+                    ->execute()->fetchObject();
 
     $form['key_id'] = [
       '#type' => 'textfield',
       '#title' => $this->t('Enter the Key Id'),
-      '#default_value' => $userkey,
+      '#default_value' => $result ? $result->key_id : '',
     ];
     $form['key_secret'] = array(
-        '#type' => 'textfield',
+        '#type' => 'password',
         '#title' => $this->t('Enter the key_secret'),
-        '#default_value' => $userkey_secret,
+        '#description' => $this->t('Leave blank to keep the existing secret.'),
+        '#required' => !$result,
+        '#attributes' => ['autocomplete' => 'new-password'],
       );
       $form['submit'] = array(
         '#type' => 'submit',
@@ -62,8 +55,6 @@ class Settings extends FormBase {
   public function submitForm(array &$form, FormStateInterface $form_state) {
     $values = $form_state->getValues();
     $user = \Drupal::currentUser()->id();
-    $values['user_id']=$user;
-    unset($values['form_build_id'],$values['form_token'],$values['form_id'],$values['submit'],$values['op']);
     
     $query = \Drupal::database();
     $result = $query->select('user_auth','user')
@@ -80,14 +71,22 @@ class Settings extends FormBase {
    
     if($data == $user && $data !=null){
       
+          $fields = ['key_id' => $values['key_id']];
+          if (isset($values['key_secret']) && $values['key_secret'] !== '') {
+            $fields['key_secret'] = $values['key_secret'];
+          }
           \Drupal::database()->update('user_auth')
-            ->fields(array('key_id' => $values['key_id'], 'key_secret' => $values['key_secret']))
+            ->fields($fields)
             ->condition('user_id', $user)
             ->execute();
           \Drupal::messenger()->addMessage(t('Payment buttton settings are updated successfully'), 'status');
     }else{
 
-          $query->insert('user_auth')->fields($values)->execute();
+          $query->insert('user_auth')->fields([
+            'user_id' => $user,
+            'key_id' => $values['key_id'],
+            'key_secret' => $values['key_secret'],
+          ])->execute();
           
           \Drupal::messenger()->addMessage(t('Payment buttton settings are saved successfully!'), 'status');
     }
