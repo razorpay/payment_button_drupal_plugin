@@ -1,4 +1,7 @@
 <?php
+
+use Drupal\payment_button_drupal_plugin\SecretCrypto;
+
   function payment_button_drupal_plugin_schema(){
   $schema['user_auth']=[
     'fields' => [
@@ -18,8 +21,9 @@
           'not null'=>TRUE,
         ],
       'key_secret'=>[
-          'type'=>'varchar',
-          'length'=>50,
+          'description'=>'Encrypted Razorpay API secret.',
+          'type'=>'text',
+          'size'=>'normal',
           'not null'=>TRUE,
         ],
     ],
@@ -44,4 +48,33 @@ function payment_button_drupal_plugin_update_8001() {
   $config = $config_factory->getEditable('payment_button_drupal_plugin.settings');
   $config->set('library_path', 'libraries/payment');
   $config->save(TRUE);
+}
+
+/**
+ * Widen the key_secret column and encrypt any existing cleartext secrets.
+ */
+function payment_button_drupal_plugin_update_8002() {
+  // Widen the column first so the ciphertext fits before any row is rewritten.
+  \Drupal::database()->schema()->changeField('user_auth', 'key_secret', 'key_secret', [
+    'description' => 'Encrypted Razorpay API secret.',
+    'type' => 'text',
+    'size' => 'normal',
+    'not null' => TRUE,
+  ]);
+
+  // Encrypt in place any secret still stored in cleartext.
+  $connection = \Drupal::database();
+  $rows = $connection->select('user_auth', 'u')
+    ->fields('u', ['id', 'key_secret'])
+    ->execute()
+    ->fetchAllKeyed();
+  foreach ($rows as $id => $secret) {
+    if ($secret === NULL || $secret === '' || SecretCrypto::isEncrypted($secret)) {
+      continue;
+    }
+    $connection->update('user_auth')
+      ->fields(['key_secret' => SecretCrypto::encrypt($secret)])
+      ->condition('id', $id)
+      ->execute();
+  }
 }

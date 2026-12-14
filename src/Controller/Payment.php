@@ -13,6 +13,7 @@ use Razorpay\Api\Api;
 use Razorpay\Api\Errors;
 use Exception;
 use Drupal\payment_button_drupal_plugin\LogScrubber;
+use Drupal\payment_button_drupal_plugin\SecretCrypto;
 
 class Payment extends ControllerBase
 {
@@ -30,9 +31,16 @@ class Payment extends ControllerBase
                     ->execute()->fetchAll(\PDO::FETCH_OBJ);
             foreach($result as $row){
                         $this->key = $row->key_id;
-                        $this->secret = $row->key_secret;
-                      
-                        
+                        try {
+                            $this->secret = SecretCrypto::decrypt($row->key_secret);
+                        }
+                        catch (Exception $e) {
+                            $this->secret = '';
+                            \Drupal::logger('payment_button_drupal_plugin')->error(
+                                'Razorpay API secret could not be decrypted (@exception_type).',
+                                LogScrubber::scrub(['@exception_type' => get_class($e)])
+                            );
+                        }
             }
              /**
              * Initialize razorpay api instance
