@@ -1,0 +1,6 @@
+payment_button_test.btn_action_token:
+  path: '/payment-button-test/btn-action-token/{id}/{status}'
+  defaults:
+    _controller: '\Drupal\payment_button_test\Controller\TestHelperController::btnActionToken'
+  requirements:
+    _permission: 'access content'

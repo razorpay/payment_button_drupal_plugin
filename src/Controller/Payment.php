@@ -113,17 +113,33 @@ class Payment extends ControllerBase
         
         
         
+        // Validate the requested status against a fixed allow-list. The URL
+        // carries the button's *current* status; we toggle to the opposite.
+        // Any unrecognised value is rejected instead of defaulting to the
+        // destructive "deactivate" action.
+        if ($btn_status === 'active') {
+            $action = 'deactivate';
+        }
+        elseif ($btn_status === 'inactive') {
+            $action = 'activate';
+        }
+        else {
+            \Drupal::messenger()->addMessage(t('Invalid payment button status.'), 'error');
+            $response = new RedirectResponse('../../button_view_page/'.$btn_id);
+            $response->send();
+            return;
+        }
+
         try
             {
                 $api = $this->get_razorpay_api_instance();
-                if($btn_status == 'inactive'){
-                   $action = 'activate';
-                   $message =  \Drupal::messenger()->addMessage(t('Payment button activated successfully!'), 'status');
-                }else{
-                    $action = 'deactivate';
-                    $message =  \Drupal::messenger()->addMessage(t('Payment button deactivated successfully!'), 'status');
-                }
                 $api->paymentPage->$action($btn_id);
+                \Drupal::messenger()->addMessage(
+                    $action === 'activate'
+                        ? t('Payment button activated successfully!')
+                        : t('Payment button deactivated successfully!'),
+                    'status'
+                );
             }
             catch (Exception $e)
             {
@@ -132,7 +148,6 @@ class Payment extends ControllerBase
         
         $response = new RedirectResponse('../../button_view_page/'.$btn_id);
         $response->send();
-        $message;
 
     }
     /**  payment button view page  */

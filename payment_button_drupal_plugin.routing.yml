@@ -32,7 +32,9 @@ payment_button_drupal_plugin.btn_action:
   defaults:
     _controller: '\Drupal\payment_button_drupal_plugin\Controller\Payment::btn_action'
   requirements:
-    _permission: 'access content'
+    _permission: 'administer site configuration'
+    _csrf_token: 'TRUE'
+  methods: [POST]
 
 payment_button_drupal_plugin.payment_setting:
  path: 'payment_setting'

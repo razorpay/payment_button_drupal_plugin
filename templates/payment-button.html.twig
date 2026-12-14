@@ -129,7 +129,9 @@ div {
                             <div class="col-sm-4 panel-label">Button Status</div>
                             <div class="col-sm-8 panel-value">
                                 <span class="status-label">{{item.status}}</span>
-                                <a  class="status-button" href = '../btn_action/{{item.id}}/{{item.status}}'> {{item.btn_act}}</a>
+                                <form method="post" action="{{ path('payment_button_drupal_plugin.btn_action', {'id': item.id, 'status': item.status}) }}" style="display:inline">
+                                    <button type="submit" class="status-button">{{ item.btn_act }}</button>
+                                </form>
                             </div>
                         </div>
                         <div class="row-panel">
