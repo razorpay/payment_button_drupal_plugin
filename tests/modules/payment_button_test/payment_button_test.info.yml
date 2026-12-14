@@ -1,0 +1,7 @@
+name: 'Payment Button Test Helper'
+type: module
+description: 'Test-only helper that returns a CSRF-tokenised URL for the btn_action route, so functional tests can exercise the authorised path with a session-valid token. Not for production use.'
+package: Testing
+core_version_requirement: ^8 || ^9 || ^10
+dependencies:
+  - payment_button_drupal_plugin:payment_button_drupal_plugin
