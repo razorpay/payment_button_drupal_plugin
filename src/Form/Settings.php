@@ -82,10 +82,17 @@ class Settings extends FormBase {
               return;
             }
           }
-          \Drupal::database()->update('user_auth')
-            ->fields($fields)
-            ->condition('user_id', $user)
-            ->execute();
+          try {
+            \Drupal::database()->update('user_auth')
+              ->fields($fields)
+              ->condition('user_id', $user)
+              ->execute();
+          }
+          catch (\Exception $e) {
+            \Drupal::logger('payment_button_drupal_plugin')->error('Saving Razorpay credentials failed (@type).', ['@type' => get_class($e)]);
+            \Drupal::messenger()->addMessage($this->t('RAZORPAY ERROR: Settings could not be saved. If you recently updated this module, run database updates (visit update.php or run drush updatedb) and try again.'), 'error');
+            return;
+          }
           \Drupal::messenger()->addMessage(t('Payment buttton settings are updated successfully'), 'status');
     }else{
 
@@ -96,12 +103,19 @@ class Settings extends FormBase {
             \Drupal::messenger()->addMessage($this->t('RAZORPAY ERROR: The API secret could not be stored securely and was not saved. @message', ['@message' => $e->getMessage()]), 'error');
             return;
           }
-          $query->insert('user_auth')->fields([
-            'user_id' => $user,
-            'key_id' => $values['key_id'],
-            'key_secret' => $encrypted_secret,
-          ])->execute();
-          
+          try {
+            $query->insert('user_auth')->fields([
+              'user_id' => $user,
+              'key_id' => $values['key_id'],
+              'key_secret' => $encrypted_secret,
+            ])->execute();
+          }
+          catch (\Exception $e) {
+            \Drupal::logger('payment_button_drupal_plugin')->error('Saving Razorpay credentials failed (@type).', ['@type' => get_class($e)]);
+            \Drupal::messenger()->addMessage($this->t('RAZORPAY ERROR: Settings could not be saved. If you recently updated this module, run database updates (visit update.php or run drush updatedb) and try again.'), 'error');
+            return;
+          }
+
           \Drupal::messenger()->addMessage(t('Payment buttton settings are saved successfully!'), 'status');
     }
     
