@@ -13,6 +13,8 @@ use Razorpay\Api\Api;
 use Razorpay\Api\Errors;
 use Exception;
 use Drupal\payment_button_drupal_plugin\LogScrubber;
+use Drupal\payment_button_drupal_plugin\SecretCrypto;
+use Drupal\payment_button_drupal_plugin\Exception\RazorpayCredentialsUnavailableException;
 
 class Payment extends ControllerBase
 {
@@ -30,9 +32,17 @@ class Payment extends ControllerBase
                     ->execute()->fetchAll(\PDO::FETCH_OBJ);
             foreach($result as $row){
                         $this->key = $row->key_id;
-                        $this->secret = $row->key_secret;
-                      
-                        
+                        try {
+                            $this->secret = SecretCrypto::decrypt($row->key_secret);
+                        }
+                        catch (Exception $e) {
+                            $this->secret = '';
+                            \Drupal::logger('payment_button_drupal_plugin')->error(
+                                'Razorpay API secret could not be decrypted (@exception_type).',
+                                LogScrubber::scrub(['@exception_type' => get_class($e)])
+                            );
+                            throw new RazorpayCredentialsUnavailableException('Stored Razorpay API secret could not be decrypted.');
+                        }
             }
              /**
              * Initialize razorpay api instance
@@ -41,17 +51,19 @@ class Payment extends ControllerBase
             if(empty($this->key) === false && empty($this->secret) === false)
             {
                 return new Api($this->key, $this->secret);
-            }else{
+            }
 
-                return  \Drupal::messenger()->addMessage(t('RAZORPAY ERROR: Payment button fetch failed , Please add Razorpay keys from Payment button setting page.'), 'error');
-            } 
-    } 
+            // No usable credentials: throw so callers' catch (Exception) handlers
+            // route this through reportApiFailure() instead of a fatal error.
+            throw new RazorpayCredentialsUnavailableException('Razorpay API keys are not configured.');
+    }
     /** Get payment button function from Api */
     public function get_buttons(){
 
             $buttons = array();
+            $items = NULL;
 
-        
+
             try
             {
                 $api = $this->get_razorpay_api_instance();
@@ -128,7 +140,7 @@ class Payment extends ControllerBase
     {
         \Drupal::service('page_cache_kill_switch')->trigger();
         $btn_id = \Drupal:: routeMatch()->getParameter('id');
-        
+        $items = NULL;
 
             try
             {
@@ -190,12 +202,13 @@ class Payment extends ControllerBase
     public function razorpay_buttons_page(){
 
         \Drupal::service('page_cache_kill_switch')->trigger();
-        
+        $items = NULL;
+
             try
             {
-                
+
                 $api = $this->get_razorpay_api_instance();
-                
+
                 if($api->paymentPage == null)
                 {
                    
@@ -280,7 +293,12 @@ class Payment extends ControllerBase
             'Razorpay payment button request failed (@exception_type).',
             LogScrubber::scrub(['@exception_type' => get_class($e)])
         );
-        \Drupal::messenger()->addMessage(t('RAZORPAY ERROR: Payment button request failed.'), 'error');
+        if ($e instanceof RazorpayCredentialsUnavailableException) {
+            \Drupal::messenger()->addMessage(t('RAZORPAY ERROR: Razorpay API keys are missing or could not be read. Please re-enter them on the Payment Button settings page.'), 'error');
+        }
+        else {
+            \Drupal::messenger()->addMessage(t('RAZORPAY ERROR: Payment button request failed.'), 'error');
+        }
     }
 }
 

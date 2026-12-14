@@ -81,8 +81,23 @@ This module requires:
 * CKEditor (core)
 * composer require razorpay/razorpay:2.* // Please check the latest [release](https://github.com/razorpay/razorpay-php) and  Command to be run in the main folder of Drupal site.
 * Make sure your Razorpay key and secret key are added from the setting page.
+* The PHP sodium extension (bundled with PHP 7.2+), used to encrypt the Razorpay API secret at rest.
 * Uncheck the "Limit allowed HTML tags and correct faulty HTML" filter in text format setting.
     * Configuration → Content authoring → Text formats and editors → Configure (Basic or Full HTML) → Enable or uncheck (Limit allowed HTML tags and correct faulty HTML) → Save Configuration
+
+Secret encryption
+============
+The Razorpay API secret is stored encrypted (libsodium) rather than in cleartext.
+The encryption key is derived automatically from the site's hash_salt, so no
+extra configuration is required — hash_salt is already present in settings.php on
+every Drupal site.
+
+Notes:
+* Requires the PHP sodium extension (bundled with PHP 7.2+).
+* On existing sites, run update.php (or `drush updatedb`) after updating the
+  module to encrypt any secret previously stored in cleartext.
+* The stored secret is tied to hash_salt. If hash_salt is ever changed, existing
+  secrets can no longer be decrypted and must be re-entered from the settings page.
 
 Prerequisites to get started faster with Plugins:
 ================================================

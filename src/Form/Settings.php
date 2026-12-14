@@ -5,6 +5,7 @@ namespace Drupal\payment_button_drupal_plugin\Form;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Form\FormBase;
 use Drupal\Core\Database\Database;
+use Drupal\payment_button_drupal_plugin\SecretCrypto;
 
 /**
  * Provide settings for Payment Button plugin.
@@ -73,21 +74,48 @@ class Settings extends FormBase {
       
           $fields = ['key_id' => $values['key_id']];
           if (isset($values['key_secret']) && $values['key_secret'] !== '') {
-            $fields['key_secret'] = $values['key_secret'];
+            try {
+              $fields['key_secret'] = SecretCrypto::encrypt($values['key_secret']);
+            }
+            catch (\Exception $e) {
+              \Drupal::messenger()->addMessage($this->t('RAZORPAY ERROR: The API secret could not be stored securely and was not saved. @message', ['@message' => $e->getMessage()]), 'error');
+              return;
+            }
           }
-          \Drupal::database()->update('user_auth')
-            ->fields($fields)
-            ->condition('user_id', $user)
-            ->execute();
+          try {
+            \Drupal::database()->update('user_auth')
+              ->fields($fields)
+              ->condition('user_id', $user)
+              ->execute();
+          }
+          catch (\Exception $e) {
+            \Drupal::logger('payment_button_drupal_plugin')->error('Saving Razorpay credentials failed (@type).', ['@type' => get_class($e)]);
+            \Drupal::messenger()->addMessage($this->t('RAZORPAY ERROR: Settings could not be saved. If you recently updated this module, run database updates (visit update.php or run drush updatedb) and try again.'), 'error');
+            return;
+          }
           \Drupal::messenger()->addMessage(t('Payment buttton settings are updated successfully'), 'status');
     }else{
 
-          $query->insert('user_auth')->fields([
-            'user_id' => $user,
-            'key_id' => $values['key_id'],
-            'key_secret' => $values['key_secret'],
-          ])->execute();
-          
+          try {
+            $encrypted_secret = SecretCrypto::encrypt($values['key_secret']);
+          }
+          catch (\Exception $e) {
+            \Drupal::messenger()->addMessage($this->t('RAZORPAY ERROR: The API secret could not be stored securely and was not saved. @message', ['@message' => $e->getMessage()]), 'error');
+            return;
+          }
+          try {
+            $query->insert('user_auth')->fields([
+              'user_id' => $user,
+              'key_id' => $values['key_id'],
+              'key_secret' => $encrypted_secret,
+            ])->execute();
+          }
+          catch (\Exception $e) {
+            \Drupal::logger('payment_button_drupal_plugin')->error('Saving Razorpay credentials failed (@type).', ['@type' => get_class($e)]);
+            \Drupal::messenger()->addMessage($this->t('RAZORPAY ERROR: Settings could not be saved. If you recently updated this module, run database updates (visit update.php or run drush updatedb) and try again.'), 'error');
+            return;
+          }
+
           \Drupal::messenger()->addMessage(t('Payment buttton settings are saved successfully!'), 'status');
     }
     
