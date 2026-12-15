@@ -11,21 +11,21 @@ payment_button_drupal_plugin.content:
   defaults:
     _controller: '\Drupal\payment_button_drupal_plugin\Controller\Payment::content'
   requirements:
-    _permission: 'access content'
+    _permission: 'administer site configuration'
 
 payment_button_drupal_plugin.razorpay_buttons_page:
   path: '/payment_buttons'
   defaults:
     _controller: '\Drupal\payment_button_drupal_plugin\Controller\Payment::razorpay_buttons_page'
   requirements:
-    _permission: 'access content'
+    _permission: 'administer site configuration'
 
 payment_button_drupal_plugin.button_page:
   path: '/button_view_page/{id}'
   defaults:
     _controller: '\Drupal\payment_button_drupal_plugin\Controller\Payment::button_page'
   requirements:
-    _permission: 'access content'
+    _permission: 'administer site configuration'
 
 payment_button_drupal_plugin.btn_action:
   path: '/btn_action/{id}/{status}'
@@ -42,7 +42,7 @@ payment_button_drupal_plugin.payment_setting:
    _form: '\Drupal\payment_button_drupal_plugin\Form\Settings'
    _title: 'Payment Button Settings'
  requirements:
-   _permission: 'access content'
+   _permission: 'administer site configuration'
 
 
 
