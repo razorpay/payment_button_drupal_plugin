@@ -24,13 +24,6 @@ class Payment extends ControllerBase
  
     public function get_razorpay_api_instance(){
 
-            // Bind the credential lookup to the authenticated caller. Reading a
-            // hard-coded user_id (previously 1, the site administrator) made
-            // this a confused deputy (STRIX-17755, CWE-863): every caller
-            // operated with the administrator's Razorpay keys regardless of who
-            // they were, and per-user keys saved by anyone else were inert.
-            // Fail closed for an anonymous caller (uid 0) rather than falling
-            // back to another account's credentials.
             $user = \Drupal::currentUser()->id();
             if (empty($user)) {
                 throw new RazorpayCredentialsUnavailableException('Authentication is required to access Razorpay payment buttons.');

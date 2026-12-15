@@ -12,24 +12,6 @@ use Razorpay\Api\Api;
 
 /**
  * Tests that Razorpay credentials are bound to the authenticated caller.
- *
- * Regression coverage for STRIX-17755 (CWE-863, confused deputy):
- * Payment::get_razorpay_api_instance() previously read a hard-coded
- * user_id = 1, so every caller operated with the site administrator's Razorpay
- * keys regardless of who they were, and per-user keys saved by any other
- * account were never read. The fix reads the current user's own credential row
- * and fails closed (throws, so callers route it through reportApiFailure())
- * when the caller is anonymous or has no usable credentials, instead of
- * falling back to another account's keys.
- *
- * Which credential row was loaded is observed by reading the private $key and
- * $secret the method sets before constructing the Razorpay Api client. The
- * tests make no outbound HTTP call: constructing the Api client only stores the
- * credentials, and every failure path throws before an Api is built.
- *
- * @group payment_button_drupal_plugin
- *
- * @coversDefaultClass \Drupal\payment_button_drupal_plugin\Controller\Payment
  */
 class CredentialBindingTest extends KernelTestBase {
 
