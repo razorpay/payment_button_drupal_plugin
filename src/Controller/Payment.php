@@ -25,10 +25,13 @@ class Payment extends ControllerBase
     public function get_razorpay_api_instance(){
 
             $user = \Drupal::currentUser()->id();
+            if (empty($user)) {
+                throw new RazorpayCredentialsUnavailableException('Authentication is required to access Razorpay payment buttons.');
+            }
             $query = \Drupal::database();
             $result = $query->select('user_auth','user')
                     ->fields('user', ['user_id','key_id','key_secret'])
-                    ->condition('user.user_id', 1)
+                    ->condition('user.user_id', $user)
                     ->execute()->fetchAll(\PDO::FETCH_OBJ);
             foreach($result as $row){
                         $this->key = $row->key_id;
