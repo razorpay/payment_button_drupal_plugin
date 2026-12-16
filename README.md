@@ -174,6 +174,11 @@ Yes, you can customize the text and colour of the button as per your brand style
 Changelog
 =========
 
+= 1.0.2 =
+* Encrypt the Razorpay API secret at rest and redact credentials from diagnostics
+* Require authorization on exposed payment button routes
+* Bind Razorpay credentials to the authenticated caller
+
 = 1.0.1 =
 * Tested upto Drupal 9.4.5
 * Tested with Razorpay PHP SDK to 2.8.4
